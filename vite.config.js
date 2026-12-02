@@ -7,7 +7,10 @@ import { resolve } from 'node:path';
 // render.js show on reload; edits to data.js need a dev-server restart.
 const renderUrl = pathToFileURL(resolve(process.cwd(), 'src/render.js')).href;
 
+const base = process.env.BASE || '/';
+
 export default defineConfig({
+  base,
   plugins: [{
     name: 'static-sections',
     async transformIndexHtml(html) {
@@ -23,7 +26,8 @@ export default defineConfig({
         .replace('<!--UGC-->', r.renderUgc())
         .replace('<!--ORCHESTRATOR-->', r.renderOrchestrator())
         .replace('<!--CONTACT-->', r.renderContact())
-        .replace('<!--JSONLD-->', r.renderJsonLd());
+        .replace('<!--JSONLD-->', r.renderJsonLd())
+        .replace(/"\/(work|ugc)\//g, `"${base}$1/`);
     },
   }],
 });

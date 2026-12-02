@@ -573,8 +573,8 @@ function setupAscii() {
   addEventListener('resize', resize);
 
   const img = new Image();
-  img.src = '/portrait.webp';
-  Promise.all([img.decode(), fetch('/portrait.json').then(r => r.json()).then(j => { poses = j.poses; })]).then(() => {
+  img.src = `${import.meta.env.BASE_URL}portrait.webp`;
+  Promise.all([img.decode(), fetch(`${import.meta.env.BASE_URL}portrait.json`).then(r => r.json()).then(j => { poses = j.poses; })]).then(() => {
     const c = document.createElement('canvas');
     c.width = img.width; c.height = img.height;
     const g = c.getContext('2d', { willReadFrequently: true });
