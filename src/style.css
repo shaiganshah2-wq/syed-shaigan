@@ -449,7 +449,11 @@ img { max-width: 100%; display: block; }
 .love.is-on { opacity: 1; }
 .love canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .love__text { position: relative; margin: 0; padding: 0 var(--pad); }
-.love__line { display: block; font: 700 clamp(40px, 11vw, 150px)/.95 var(--display); letter-spacing: -.035em; color: var(--text); }
+.love__line { display: block; font: 700 clamp(40px, 11vw, 150px)/.95 var(--display); letter-spacing: -.02em; color: var(--text); white-space: nowrap; }
+.love__ch { display: inline-block; opacity: 0; filter: blur(14px); transform: translateY(.18em); }
+.love.is-on .love__ch { animation: love-in 1.1s cubic-bezier(.22,1,.36,1) calc(.35s + var(--d)) forwards; }
+@keyframes love-in { to { opacity: 1; filter: blur(0); transform: none; } }
+@media (prefers-reduced-motion: reduce) { .love__ch { opacity: 1; filter: none; transform: none; } .love.is-on .love__ch { animation: none; } }
 .love__line + .love__line { color: var(--accent); text-shadow: 0 0 60px var(--accent-dim); margin-top: .12em; }
 .love__hint { position: absolute; left: 0; right: 0; bottom: 32px; font: 11px var(--label); letter-spacing: .2em; color: var(--faint); opacity: 0; transition: opacity 1s 2.6s; }
 .love.is-on .love__hint { opacity: 1; }

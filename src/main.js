@@ -279,18 +279,28 @@ function setupDepth() {
 // SEO/AEO/AIO switcher: tabs (arrow keys work), auto-advance every 6s while on screen until the
 // visitor picks one, and the AI answer types itself out when its tab opens.
 // Easter egg: the faint heart in the footer. Everything on the page dissolves and a message for
-// Unsi decodes in its place, with ASCII hearts drifting up. Click, tap or press any key to return.
+// Unsi fades in letter by letter, emoji hearts drift up and the song plays. Click, tap or press any key to return.
 // The words are added only when the heart is clicked, so they never show up in search results.
 function setupEgg() {
   const btn = document.querySelector('.egg');
   if (!btn) return;
   let overlay = null, raf = 0;
-  const line = text => `<span class="love__line"><span class="ascii-text" data-ascii><span class="ascii-text-source">${text}</span><span class="ascii-text-output" aria-hidden="true">${text}</span><span class="ascii-text-sheen" aria-hidden="true">${text}</span></span></span>`;
+  // Each letter fades up out of a soft blur, one after another: gentler than the title scramble.
+  let n = 0;
+  const line = text => `<span class="love__line">${[...text].map(c => c === ' ' ? ' ' : `<span class="love__ch" style="--d:${(n++ * 0.07).toFixed(2)}s">${c}</span>`).join('')}</span>`;
+  // The song: drop the file at public/love.mp3. It starts on the click itself (so phones allow it)
+  // and fades out on the way back. If the file isn't there, the egg simply plays silently.
+  const song = new Audio(`${import.meta.env.BASE_URL}love.mp3`);
+  song.preload = 'none'; song.loop = true;
+  let fade = 0;
+  const fadeTo = (to, ms, done) => { clearInterval(fade); const from = song.volume, t0 = performance.now();
+    fade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); song.volume = from + (to - from) * k; if (k === 1) { clearInterval(fade); done && done(); } }, 30); };
   const hearts = canvas => {
     const ctx = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
     const size = () => { canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     size();
-    const bits = Array.from({ length: 70 }, () => ({ x: Math.random() * innerWidth, y: innerHeight + Math.random() * innerHeight, v: 18 + Math.random() * 40, s: 10 + Math.random() * 18, g: Math.random() < 0.7 ? '♥' : '<3', a: 0.15 + Math.random() * 0.5, w: Math.random() * 6.28 }));
+    const EMOJI = ['❤️', '💕', '💖', '💗', '💞', '💘', '🥰', '😍'];
+    const bits = Array.from({ length: 60 }, () => ({ x: Math.random() * innerWidth, y: innerHeight + Math.random() * innerHeight, v: 18 + Math.random() * 40, s: 16 + Math.random() * 20, g: EMOJI[(Math.random() * EMOJI.length) | 0], a: 0.35 + Math.random() * 0.5, w: Math.random() * 6.28 }));
     let last = performance.now();
     const tick = now => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -298,8 +308,8 @@ function setupEgg() {
       for (const b of bits) {
         b.y -= b.v * dt; b.w += dt;
         if (b.y < -30) { b.y = innerHeight + 20; b.x = Math.random() * innerWidth; }
-        ctx.font = `700 ${b.s}px "IBM Plex Mono", monospace`;
-        ctx.fillStyle = `rgba(181,255,209,${b.a})`;
+        ctx.font = `${b.s}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+        ctx.globalAlpha = b.a;
         ctx.fillText(b.g, b.x + Math.sin(b.w) * 12, b.y);
       }
       raf = requestAnimationFrame(tick);
@@ -309,6 +319,8 @@ function setupEgg() {
   };
   const open = () => {
     if (overlay) return;
+    song.currentTime = 0; song.volume = 0;
+    song.play().then(() => fadeTo(0.8, 2500), () => {});
     const parts = document.querySelectorAll('.nav, .footer, .scroll-cue, .hero .ascii, main section > *, main section > .wrap > *, .orchestrator');
     parts.forEach(el => { el.classList.add('vanish'); el.style.setProperty('--vd', `${(Math.random() * 0.6).toFixed(2)}s`); });
     document.body.classList.add('is-vanishing');
@@ -317,13 +329,12 @@ function setupEgg() {
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-label', 'I love you, Unsi Zahid');
     overlay.tabIndex = -1;
-    overlay.innerHTML = `<canvas aria-hidden="true"></canvas><p class="love__text">${line('I LOVE YOU')}${line('UNSI ZAHID')}</p><p class="love__hint" aria-hidden="true">CLICK ANYWHERE TO GO BACK</p>`;
+    overlay.innerHTML = `<canvas aria-hidden="true"></canvas><p class="love__text">${(n = 0, line('I LOVE YOU'))}${(n += 4, line('UNSI ZAHID'))}</p><p class="love__hint" aria-hidden="true">CLICK ANYWHERE TO GO BACK</p>`;
     document.body.appendChild(overlay);
     setTimeout(() => {
       overlay.classList.add('is-on');
       overlay.focus();
       hearts(overlay.querySelector('canvas'));
-      overlay.querySelectorAll('[data-ascii]').forEach((el, i) => setTimeout(() => decode(el, 1300), 300 + i * 700));
     }, reduced ? 0 : 1100);
     overlay.addEventListener('click', close);
     addEventListener('keydown', close);
@@ -332,6 +343,7 @@ function setupEgg() {
     if (!overlay || !overlay.classList.contains('is-on')) return;
     removeEventListener('keydown', close);
     overlay.classList.remove('is-on');
+    fadeTo(0, 700, () => song.pause());
     const o = overlay; overlay = null;
     setTimeout(() => { cancelAnimationFrame(raf); o.remove(); }, 800);
     document.body.classList.remove('is-vanishing');
