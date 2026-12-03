@@ -455,6 +455,10 @@ img { max-width: 100%; display: block; }
 @keyframes love-in { to { opacity: 1; filter: blur(0); transform: none; } }
 @media (prefers-reduced-motion: reduce) { .love__ch { opacity: 1; filter: none; transform: none; } .love.is-on .love__ch { animation: none; } }
 .love__line + .love__line { color: var(--accent); text-shadow: 0 0 60px var(--accent-dim); margin-top: .12em; }
+.love__song { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; z-index: 210; }
+.love__song p { margin: 0 0 8px; font: 11px var(--label); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+.love__song iframe { display: block; border: 0; border-radius: 10px; }
+.love__song.is-ask { left: 50%; bottom: 72px; width: auto; height: auto; overflow: visible; transform: translateX(-50%); opacity: 1; pointer-events: auto; text-align: center; transition: opacity .6s; }
 .love__hint { position: absolute; left: 0; right: 0; bottom: 32px; font: 11px var(--label); letter-spacing: .2em; color: var(--faint); opacity: 0; transition: opacity 1s 2.6s; }
 .love.is-on .love__hint { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .is-vanishing .vanish, .vanish, .love { transition-duration: .01s; transition-delay: 0s; } }

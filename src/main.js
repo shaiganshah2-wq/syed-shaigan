@@ -279,7 +279,7 @@ function setupDepth() {
 // SEO/AEO/AIO switcher: tabs (arrow keys work), auto-advance every 6s while on screen until the
 // visitor picks one, and the AI answer types itself out when its tab opens.
 // Easter egg: the faint heart in the footer. Everything on the page dissolves and a message for
-// Unsi fades in letter by letter, emoji hearts drift up and the song plays. Click, tap or press any key to return.
+// Unsi fades in letter by letter, emoji hearts drift up and the song plays from "Wise men say". Click, tap or press any key to return.
 // The words are added only when the heart is clicked, so they never show up in search results.
 function setupEgg() {
   const btn = document.querySelector('.egg');
@@ -288,13 +288,41 @@ function setupEgg() {
   // Each letter fades up out of a soft blur, one after another: gentler than the title scramble.
   let n = 0;
   const line = text => `<span class="love__line">${[...text].map(c => c === ' ' ? ' ' : `<span class="love__ch" style="--d:${(n++ * 0.07).toFixed(2)}s">${c}</span>`).join('')}</span>`;
-  // The song: drop the file at public/love.mp3. It starts on the click itself (so phones allow it)
-  // and fades out on the way back. If the file isn't there, the egg simply plays silently.
-  const song = new Audio(`${import.meta.env.BASE_URL}love.mp3`);
-  song.preload = 'none'; song.loop = true;
-  let fade = 0;
-  const fadeTo = (to, ms, done) => { clearInterval(fade); const from = song.volume, t0 = performance.now();
-    fade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); song.volume = from + (to - from) * k; if (k === 1) { clearInterval(fade); done && done(); } }, 30); };
+  // The song: Elvis, "Can't Help Falling in Love" (official audio on YouTube), from "Wise men say" at 0:08.
+  // A hidden YouTube player is prepared once the footer comes near, so the heart's click can start it
+  // straight away. If the browser still blocks sound (iPhones can), a small card asks her to tap play.
+  const SONG = { id: 'vGJTaP6anOU', start: 8 };
+  let yt = null, ytReady = false, wantPlay = false, fade = 0, askT = 0;
+  const box = document.createElement('div');
+  box.className = 'love__song';
+  box.innerHTML = '<p>\u266a tap to play our song</p><div></div>';
+  const fadeTo = (to, ms, done) => { clearInterval(fade); if (!ytReady) return done && done(); const from = yt.getVolume(), t0 = performance.now();
+    fade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); yt.setVolume(Math.round(from + (to - from) * k)); if (k === 1) { clearInterval(fade); done && done(); } }, 50); };
+  const prepSong = () => {
+    if (yt) return;
+    yt = true;
+    document.body.appendChild(box);
+    window.onYouTubeIframeAPIReady = () => {
+      yt = new YT.Player(box.lastChild, { host: 'https://www.youtube-nocookie.com', videoId: SONG.id, width: 240, height: 135,
+        playerVars: { start: SONG.start, playsinline: 1, controls: 1, rel: 0, disablekb: 1 },
+        events: { onReady: () => { ytReady = true; if (wantPlay && overlay) startSong(); }, onStateChange: e => { if (e.data === 1) { box.classList.remove('is-ask'); if (overlay && yt.getVolume() < 5) fadeTo(80, 2500); } } } });
+    };
+    const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
+  };
+  const near = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { near.disconnect(); prepSong(); } }, { rootMargin: '800px' });
+  near.observe(btn);
+  ['pointerenter', 'touchstart', 'focus'].forEach(ev => btn.addEventListener(ev, prepSong, { passive: true }));
+  const startSong = () => { wantPlay = false; yt.setVolume(0); yt.unMute(); yt.seekTo(SONG.start, true); yt.playVideo(); fadeTo(80, 2500); };
+  const playSong = () => {
+    prepSong();
+    clearTimeout(askT);
+    askT = setTimeout(() => { if (overlay && box.querySelector('iframe') && (!ytReady || yt.getPlayerState() !== 1)) box.classList.add('is-ask'); }, 2200);
+    if (ytReady) startSong(); else wantPlay = true;
+  };
+  const stopSong = () => {
+    wantPlay = false; clearTimeout(askT); box.classList.remove('is-ask');
+    fadeTo(0, 700, () => ytReady && yt.pauseVideo());
+  };
   const hearts = canvas => {
     const ctx = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
     const size = () => { canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
@@ -319,8 +347,7 @@ function setupEgg() {
   };
   const open = () => {
     if (overlay) return;
-    song.currentTime = 0; song.volume = 0;
-    song.play().then(() => fadeTo(0.8, 2500), () => {});
+    playSong();
     const parts = document.querySelectorAll('.nav, .footer, .scroll-cue, .hero .ascii, main section > *, main section > .wrap > *, .orchestrator');
     parts.forEach(el => { el.classList.add('vanish'); el.style.setProperty('--vd', `${(Math.random() * 0.6).toFixed(2)}s`); });
     document.body.classList.add('is-vanishing');
@@ -343,7 +370,7 @@ function setupEgg() {
     if (!overlay || !overlay.classList.contains('is-on')) return;
     removeEventListener('keydown', close);
     overlay.classList.remove('is-on');
-    fadeTo(0, 700, () => song.pause());
+    stopSong();
     const o = overlay; overlay = null;
     setTimeout(() => { cancelAnimationFrame(raf); o.remove(); }, 800);
     document.body.classList.remove('is-vanishing');
