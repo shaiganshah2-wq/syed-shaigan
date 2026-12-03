@@ -248,6 +248,8 @@ export function renderJsonLd() {
     '@type': 'Person',
     name: profile.name,
     jobTitle: profile.role,
+    url: 'https://shaiganshah2-wq.github.io/syed-shaigan/',
+    image: 'https://shaiganshah2-wq.github.io/syed-shaigan/og.jpg',
     description: 'Senior Product Designer specialising in UI/UX, conversion-focused sales funnels, landing pages, A/B testing, SEO and AEO.',
     address: { '@type': 'PostalAddress', addressLocality: 'Islamabad', addressCountry: 'PK' },
     sameAs: [profile.linkedin, profile.dribbble],

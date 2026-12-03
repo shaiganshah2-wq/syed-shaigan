@@ -173,11 +173,11 @@ img { max-width: 100%; display: block; }
 .depth-card { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; background: var(--bg-2); border: 1px solid #b5ffd133; box-shadow: 0 30px 80px #000a; }
 .depth-plane.is-current .depth-card { border-color: #b5ffd166; }
 .depth-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* Cards show as ASCII while they wait; scrolling a card to the front opens the ASCII onto the real screenshot (main.js sets --r). */
+/* Cards show as ASCII while they wait; scrolling a card to the front opens the ASCII onto the real screenshot (main.js sets the mask each frame). */
 .depth-art .work-ascii-layer {
   opacity: 0; clip-path: inset(0 100% 0 0); transition: none;
-  -webkit-mask-image: radial-gradient(circle var(--r, 0px) at 50% 50%, transparent 78%, #000 100%);
-          mask-image: radial-gradient(circle var(--r, 0px) at 50% 50%, transparent 78%, #000 100%);
+  -webkit-mask-image: radial-gradient(circle 0px at 50% 50%, transparent 78%, #000 100%);
+          mask-image: radial-gradient(circle 0px at 50% 50%, transparent 78%, #000 100%);
 }
 .depth-art[data-revealed="true"] .work-ascii-layer { animation: depth-ascii-in .9s cubic-bezier(.22,1,.36,1) both; }
 @keyframes depth-ascii-in { from { opacity: 1; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0); } }

@@ -107,19 +107,28 @@ function setupChrome() {
 // tms "work-image-decode" wipe (left to right). Hovering later shows a drifting scan band.
 const RAMP_IMG = ' .:-=+*#%@';
 async function revealArt(art) {
-  if (reduced || art.dataset.revealed) return;
+  if (reduced || art.dataset.revealed) return true;
   const img = art.querySelector('img'), layer = art.querySelector('.work-ascii-layer');
-  try { await img.decode(); } catch { return; }
+  // Sample from a fresh copy of the picture, not the page's <img>: that one is lazy and, in
+  // Safari, a lazy image far off-screen never loads, so decode() on it waited forever and most
+  // cards never got their ASCII layer on iPhone. Gives up after 8s so the caller can retry.
+  const src = await new Promise(res => {
+    const im = new Image(), t = setTimeout(() => res(null), 8000);
+    im.onload = () => { clearTimeout(t); res(im); };
+    im.onerror = () => { clearTimeout(t); res(null); };
+    im.src = img.currentSrc || img.src;
+  });
+  if (!src) return false;
   const w = art.clientWidth, h = art.clientHeight;
-  if (!w || !h) return;
+  if (!w || !h || art.dataset.revealed) return !!art.dataset.revealed;
   const cw = 7, ch = 12, cols = Math.ceil(w / cw), rows = Math.ceil(h / ch);
   const sample = document.createElement('canvas');
   sample.width = cols; sample.height = rows;
   const sctx = sample.getContext('2d', { willReadFrequently: true });
   // match object-fit: cover
-  const r = Math.max(cols / img.naturalWidth, rows / img.naturalHeight);
-  const dw = img.naturalWidth * r, dh = img.naturalHeight * r;
-  sctx.drawImage(img, (cols - dw) / 2, art.matches('.concept__img') ? 0 : (rows - dh) / 2, dw, dh);
+  const r = Math.max(cols / src.naturalWidth, rows / src.naturalHeight);
+  const dw = src.naturalWidth * r, dh = src.naturalHeight * r;
+  sctx.drawImage(src, (cols - dw) / 2, art.matches('.concept__img') ? 0 : (rows - dh) / 2, dw, dh);
   const px = sctx.getImageData(0, 0, cols, rows).data;
   const c = document.createElement('canvas');
   const dpr = Math.min(2, devicePixelRatio || 1);
@@ -137,6 +146,7 @@ async function revealArt(art) {
   layer.replaceChildren(c);
   art.dataset.revealed = 'true';
   setTimeout(() => { art.dataset.settled = 'true'; }, 1000);
+  return true;
 }
 
 /* ---------- Work: depth gallery ---------- */
@@ -160,9 +170,13 @@ function setupDepth() {
   addEventListener('resize', edges);
   requestAnimationFrame(edges);
   const arts = planes.map(p => p.querySelector('.work-artwork'));
+  const layers = arts.map(a => a.querySelector('.work-ascii-layer'));
   if (reduced) { sec.dataset.static = ''; arts.forEach(a => setTimeout(() => revealArt(a), 0)); return; }
 
-  const span = () => sec.offsetHeight - innerHeight;
+  // Use the sticky frame's height, not innerHeight: on iPhone innerHeight changes as the
+  // toolbar hides and shows mid-scroll, which made the gallery jump.
+  const sticky = sec.querySelector('.depth-sticky');
+  const span = () => sec.offsetHeight - sticky.offsetHeight;
   const target = () => Math.max(0, Math.min(1, -sec.getBoundingClientRect().top / span())) * (N - 1);
   const goTo = i => scrollTo({ top: sec.getBoundingClientRect().top + scrollY + (Math.max(0, Math.min(N - 1, i)) / (N - 1)) * span(), behavior: 'smooth' });
   let cur = target(), current = -1, running = false, revealed = new Set();
@@ -184,12 +198,20 @@ function setupDepth() {
       el.style.zIndex = 1000 - Math.round(d * 100);
       el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
       el.style.filter = blur > 0.15 || dim < 0.99 ? `brightness(${dim.toFixed(3)}) blur(${Math.min(8, blur).toFixed(2)}px)` : 'none';
-      if (d > -0.6 && d < 2.5 && !revealed.has(i)) { revealed.add(i); revealArt(arts[i]); }
+      if (d > -0.6 && d < 2.5 && !revealed.has(i)) { revealed.add(i); revealArt(arts[i]).then(ok => ok || revealed.delete(i), () => revealed.delete(i)); }
       // Scroll reveals the real screenshot: as a card arrives at the front, a window opens from
       // its centre through the ASCII; as it moves on, the ASCII closes back over it.
       const open = Math.max(0, Math.min(1, (1 - Math.abs(d) / 0.42)));
       const e = open * open * (3 - 2 * open);
-      arts[i].style.setProperty('--r', `${(e * Math.hypot(arts[i].clientWidth, arts[i].clientHeight) * 0.56).toFixed(1)}px`);
+      // Set the mask itself, not a CSS variable inside it: Safari/WebKit (every iPhone browser)
+      // doesn't repaint a mask when only the variable changes, so cards stuck open or closed.
+      const r = Math.round(e * Math.hypot(arts[i].clientWidth, arts[i].clientHeight) * 0.56);
+      if (layers[i] && layers[i]._r !== r) {
+        layers[i]._r = r;
+        const m = `radial-gradient(circle ${r}px at 50% 50%, transparent 78%, #000 100%)`;
+        layers[i].style.webkitMaskImage = m;
+        layers[i].style.maskImage = m;
+      }
     }
     const k = Math.round(cur);
     if (k !== current) {
@@ -209,19 +231,22 @@ function setupDepth() {
         index.scrollLeft = x - (index.clientWidth - li.offsetWidth) / 2;
     }
   };
+  // Scrolling starts the loop; it stops once the gallery settles or leaves the screen. (It used
+  // to start from an IntersectionObserver, which Safari never fired for this tall, clipped
+  // section, so on iPhone the cards neither moved nor revealed.)
+  const inView = () => { const r = sec.getBoundingClientRect(); return r.bottom > -200 && r.top < innerHeight + 200; };
   const loop = () => {
     const t = target();
     cur += (t - cur) * 0.14;
     if (Math.abs(t - cur) < 0.0005) cur = t;
     place();
-    if (running) requestAnimationFrame(loop);
+    if (cur !== t && inView()) requestAnimationFrame(loop); else running = false;
   };
-  new IntersectionObserver(([e]) => {
-    const was = running; running = e.isIntersecting;
-    if (running && !was) requestAnimationFrame(loop);
-  }, { rootMargin: '200px 0px' }).observe(sec);
-  addEventListener('resize', place);
+  const kick = () => { if (!running && inView()) { running = true; requestAnimationFrame(loop); } };
+  addEventListener('scroll', kick, { passive: true });
+  addEventListener('resize', () => { place(); kick(); });
   place();
+  kick();
 
   // A plane that isn't current comes forward instead of opening its link.
   planes.forEach((p, i) => p.querySelector('a').addEventListener('click', e => {
