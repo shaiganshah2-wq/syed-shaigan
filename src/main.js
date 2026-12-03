@@ -299,7 +299,7 @@ function setupEgg() {
     const ctx = canvas.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
     const size = () => { canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     size();
-    const EMOJI = ['❤️', '💕', '💖', '💗', '💞', '💘', '💓', '🩷'];
+    const EMOJI = ['❤️'];
     const bits = Array.from({ length: 60 }, () => ({ x: Math.random() * innerWidth, y: innerHeight + Math.random() * innerHeight, v: 18 + Math.random() * 40, s: 16 + Math.random() * 20, g: EMOJI[(Math.random() * EMOJI.length) | 0], a: 0.35 + Math.random() * 0.5, w: Math.random() * 6.28 }));
     let last = performance.now();
     const tick = now => {
