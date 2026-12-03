@@ -1,37 +1,59 @@
 // Interactions, modelled on tms.zip: loader, decoding text + sheen, entry and scroll reveals,
-// frosted header on scroll, button hover decode, depth gallery of work, mint ASCII field, ASCII portrait that follows the pointer.
+// frosted header on scroll, depth gallery of work, mint ASCII field, ASCII portrait that follows the pointer.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GLYPHS = '01+/X:#*';
 
 /* ---------- Decoding text ---------- */
-// Characters resolve left to right out of cipher glyphs while tinted mint, then a sheen sweeps.
+// Titles type in from the left behind a short edge of light cipher glyphs (about 0.4s). Each
+// character's width is locked while it runs, so swapping glyphs never re-wraps the line, and
+// the plain text is restored at the end. A sheen sweeps once it has settled.
+const TITLE_GLYPHS = '\u00b7:-/+=';
+const EDGE = 5;   // how many characters scramble ahead of the settled text
 function decode(el, duration) {
   if (reduced || !el) return;
   const out = el.querySelector('.ascii-text-output');
   const final = el.querySelector('.ascii-text-source').textContent;
-  duration ??= Math.min(1100, 380 + final.length * 22);
+  duration ??= Math.min(480, 240 + final.length * 12);
   cancelAnimationFrame(el._raf); clearTimeout(el._sweep);
   el.classList.remove('is-sweeping');
-  el.classList.add('is-decoding');
+  // Copy the finished text's line breaks exactly: find where each character of the (hidden)
+  // source lands, break the animated copy at the same points and let it wrap nowhere else.
+  // Per-letter boxes would otherwise wrap differently (mid-word, or a pixel early on phones).
+  const src = el.querySelector('.ascii-text-source').firstChild, rg = document.createRange();
+  const tops = [...final].map((c, i) => { if (c === ' ' || !src) return null; rg.setStart(src, i); rg.setEnd(src, i + 1); const r = rg.getClientRects()[0]; return r ? r.top : null; });
+  out.textContent = '';
+  out.style.whiteSpace = 'nowrap';
+  let lastTop = null;
+  const cells = [...final].map((c, i) => {
+    if (c === ' ') { out.append(' '); return null; }
+    if (lastTop !== null && tops[i] !== null && tops[i] > lastTop + 4) out.append(document.createElement('br'));
+    if (tops[i] !== null) lastTop = tops[i];
+    const span = document.createElement('span');
+    span.textContent = c; out.append(span); return span;
+  });
+  const widths = cells.map(c => c && c.getBoundingClientRect().width);
+  cells.forEach((c, i) => { if (c) { c.className = 'ch'; c.style.width = `${widths[i]}px`; c.dataset.s = 'wait'; } });
   const t0 = performance.now();
   const tick = now => {
     const p = Math.min(1, (now - t0) / duration);
-    const settled = Math.floor(p * final.length);
-    let s = '';
-    for (let i = 0; i < final.length; i++) {
-      const c = final[i];
-      s += i < settled || c === ' ' ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0];
-    }
-    out.textContent = s;
+    const front = p * (final.length + EDGE);    // the settled text ends here
+    cells.forEach((c, i) => {
+      if (!c) return;
+      if (i < front - EDGE) { if (c.dataset.s !== 'done') { c.dataset.s = 'done'; c.textContent = final[i]; } }
+      else if (i < front) { c.dataset.s = 'edge'; c.textContent = TITLE_GLYPHS[(Math.random() * TITLE_GLYPHS.length) | 0]; }
+      else if (c.dataset.s !== 'wait') { c.dataset.s = 'wait'; c.textContent = final[i]; }
+    });
     if (p < 1) { el._raf = requestAnimationFrame(tick); return; }
-    el.classList.remove('is-decoding');
+    out.textContent = final;
+    out.style.whiteSpace = '';
     el.classList.add('is-sweeping');
     el._sweep = setTimeout(() => el.classList.remove('is-sweeping'), 700);
   };
   el._raf = requestAnimationFrame(tick);
 }
+// Only headings animate; eyebrows, labels and buttons simply show their text.
 const decodeAll = (root, stagger = 90) =>
-  root.querySelectorAll('[data-ascii]').forEach((el, i) => setTimeout(() => decode(el), i * stagger));
+  root.querySelectorAll(':is(h1, h2) [data-ascii]').forEach((el, i) => setTimeout(() => decode(el), i * stagger));
 
 /* ---------- Loader → entry ---------- */
 function runLoader() {
@@ -40,7 +62,6 @@ function runLoader() {
     loader.classList.add('is-done');
     document.body.classList.add('is-entering');
     decodeAll(document.querySelector('.hero__copy'), 110);
-    decode(document.querySelector('.nav [data-ascii]'));
     document.dispatchEvent(new Event('loaded'));
   };
   if (reduced || sessionStorage.getItem('seen')) { loader.classList.add('is-done'); queueMicrotask(enter); return; }
@@ -95,11 +116,6 @@ function setupChrome() {
   const onScroll = () => document.body.classList.toggle('has-scrolled', scrollY > 24);
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
-  // Buttons re-decode their label on hover, as on tms.zip.
-  document.querySelectorAll('.btn').forEach(b => {
-    const t = b.querySelector('[data-ascii]');
-    if (t) b.addEventListener('pointerenter', () => decode(t, 420));
-  });
 }
 
 /* ---------- ASCII image decode for work artwork ---------- */

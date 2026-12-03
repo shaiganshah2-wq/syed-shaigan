@@ -78,7 +78,6 @@ img { max-width: 100%; display: block; }
 }
 .btn--solid:is(:hover, :focus-visible)::before { animation: cipher-button .52s steps(9) both; }
 @keyframes cipher-button { 0% { opacity: 0; transform: translateX(-35%); } 25% { opacity: 1; } 85% { opacity: .7; } 100% { opacity: 0; transform: translateX(35%); } }
-.btn--solid .ascii-text.is-decoding .ascii-text-output { color: #102f1d; }
 .btn--ghost { color: var(--text); border-color: var(--line); }
 .btn--ghost:hover { border-color: var(--accent); color: var(--accent); }
 .btn--sm { padding: 11px 15px; gap: 0; font-size: 13px; }
@@ -112,7 +111,9 @@ img { max-width: 100%; display: block; }
 .ascii-text { position: relative; display: inline-block; vertical-align: bottom; }
 .ascii-text-source { opacity: 0; }
 .ascii-text-output { position: absolute; inset: 0; pointer-events: none; white-space: inherit; }
-.ascii-text.is-decoding .ascii-text-output { color: var(--accent); }
+.ascii-text-output .ch { display: inline-block; text-align: center; white-space: pre; }
+.ascii-text-output .ch[data-s="wait"] { visibility: hidden; }
+.ascii-text-output .ch[data-s="edge"] { color: var(--accent); opacity: .55; font-weight: 400; }
 .ascii-text-sheen {
   position: absolute; inset: 0; pointer-events: none; opacity: 0;
   color: transparent; -webkit-text-fill-color: transparent;
@@ -371,7 +372,7 @@ img { max-width: 100%; display: block; }
 .orch-body { font: 400 16px/1.9 var(--mono); color: #345d44; margin: 0 0 40px; max-width: 780px; }
 .orch-invite { font: 11px/1 var(--label); letter-spacing: .1em; color: #3b6b4f; margin: 0; }
 .orch-invite span { letter-spacing: .45em; margin-right: 10px; color: #102a1c; }
-.orchestrator .ascii-text.is-decoding .ascii-text-output { color: #2f7a52; }
+.orchestrator .ascii-text-output .ch[data-s="edge"] { color: #2f7a52; }
 .orchestrator .ascii-text-sheen { display: none; }
 .orchestrator ::selection { background: #102a1c; color: var(--accent); }
 
