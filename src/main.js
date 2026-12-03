@@ -290,12 +290,12 @@ function setupEgg() {
   const line = text => `<span class="love__line">${[...text].map(c => c === ' ' ? ' ' : `<span class="love__ch" style="--d:${(n++ * 0.07).toFixed(2)}s">${c}</span>`).join('')}</span>`;
   // The song: Elvis, "Can't Help Falling in Love" (official audio on YouTube), from "Wise men say" at 0:08.
   // A hidden YouTube player is prepared once the footer comes near, so the heart's click can start it
-  // straight away. If the browser still blocks sound (iPhones can), a small card asks her to tap play.
+  // straight away. The player itself is never shown.
   const SONG = { id: 'vGJTaP6anOU', start: 8 };
-  let yt = null, ytReady = false, wantPlay = false, fade = 0, askT = 0;
+  let yt = null, ytReady = false, wantPlay = false, fade = 0;
   const box = document.createElement('div');
   box.className = 'love__song';
-  box.innerHTML = '<p>\u266a tap to play our song</p><div></div>';
+  box.innerHTML = '<div></div>';
   const fadeTo = (to, ms, done) => { clearInterval(fade); if (!ytReady) return done && done(); const from = yt.getVolume(), t0 = performance.now();
     fade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); yt.setVolume(Math.round(from + (to - from) * k)); if (k === 1) { clearInterval(fade); done && done(); } }, 50); };
   const prepSong = () => {
@@ -305,7 +305,7 @@ function setupEgg() {
     window.onYouTubeIframeAPIReady = () => {
       yt = new YT.Player(box.lastChild, { host: 'https://www.youtube-nocookie.com', videoId: SONG.id, width: 240, height: 135,
         playerVars: { start: SONG.start, playsinline: 1, controls: 1, rel: 0, disablekb: 1 },
-        events: { onReady: () => { ytReady = true; if (wantPlay && overlay) startSong(); }, onStateChange: e => { if (e.data === 1) { box.classList.remove('is-ask'); if (overlay && yt.getVolume() < 5) fadeTo(80, 2500); } } } });
+        events: { onReady: () => { ytReady = true; if (wantPlay && overlay) startSong(); }, onStateChange: e => { if (e.data === 1) { if (overlay && yt.getVolume() < 5) fadeTo(80, 2500); } } } });
     };
     const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
   };
@@ -315,12 +315,10 @@ function setupEgg() {
   const startSong = () => { wantPlay = false; yt.setVolume(0); yt.unMute(); yt.seekTo(SONG.start, true); yt.playVideo(); fadeTo(80, 2500); };
   const playSong = () => {
     prepSong();
-    clearTimeout(askT);
-    askT = setTimeout(() => { if (overlay && box.querySelector('iframe') && (!ytReady || yt.getPlayerState() !== 1)) box.classList.add('is-ask'); }, 2200);
     if (ytReady) startSong(); else wantPlay = true;
   };
   const stopSong = () => {
-    wantPlay = false; clearTimeout(askT); box.classList.remove('is-ask');
+    wantPlay = false;
     fadeTo(0, 700, () => ytReady && yt.pauseVideo());
   };
   const hearts = canvas => {
