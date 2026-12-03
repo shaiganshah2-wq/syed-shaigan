@@ -198,7 +198,7 @@ function setupDepth() {
       el.style.zIndex = 1000 - Math.round(d * 100);
       el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
       el.style.filter = blur > 0.15 || dim < 0.99 ? `brightness(${dim.toFixed(3)}) blur(${Math.min(8, blur).toFixed(2)}px)` : 'none';
-      if (d > -0.6 && d < 2.5 && !revealed.has(i)) { revealed.add(i); revealArt(arts[i]).then(ok => ok || revealed.delete(i), () => revealed.delete(i)); }
+      if (d > -0.6 && d < 6 && !revealed.has(i)) { revealed.add(i); revealArt(arts[i]).then(ok => ok || revealed.delete(i), () => revealed.delete(i)); }
       // Scroll reveals the real screenshot: as a card arrives at the front, a window opens from
       // its centre through the ASCII; as it moves on, the ASCII closes back over it.
       const open = Math.max(0, Math.min(1, (1 - Math.abs(d) / 0.42)));

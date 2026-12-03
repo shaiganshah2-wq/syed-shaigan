@@ -175,13 +175,16 @@ img { max-width: 100%; display: block; }
 .depth-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Cards show as ASCII while they wait; scrolling a card to the front opens the ASCII onto the real screenshot (main.js sets the mask each frame). */
 .depth-art .work-ascii-layer {
-  opacity: 0; clip-path: inset(0 100% 0 0); transition: none;
+  /* Covers the screenshot from the start, so a card never shows it early: only the window main.js
+     cuts through the mask (as the card reaches the front) lets the screenshot through. */
+  opacity: 1; clip-path: none; transition: none;
   -webkit-mask-image: radial-gradient(circle 0px at 50% 50%, transparent 78%, #000 100%);
           mask-image: radial-gradient(circle 0px at 50% 50%, transparent 78%, #000 100%);
 }
-.depth-art[data-revealed="true"] .work-ascii-layer { animation: depth-ascii-in .9s cubic-bezier(.22,1,.36,1) both; }
-@keyframes depth-ascii-in { from { opacity: 1; clip-path: inset(0 100% 0 0); } to { opacity: 1; clip-path: inset(0); } }
-.depth-art .work-ascii-layer canvas { opacity: .7; }
+/* The ASCII glyphs wipe in over that cover once they have been drawn. */
+.depth-art .work-ascii-layer canvas { opacity: .7; clip-path: inset(0 100% 0 0); }
+.depth-art[data-revealed="true"] .work-ascii-layer canvas { animation: depth-ascii-in .9s cubic-bezier(.22,1,.36,1) both; }
+@keyframes depth-ascii-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 .depth-corners i { position: absolute; z-index: 2; font: normal 14px/1 var(--mono); color: var(--accent); }
 .depth-corners i:nth-child(1) { left: 6px; top: 4px; } .depth-corners i:nth-child(2) { right: 6px; top: 4px; }
 .depth-corners i:nth-child(3) { right: 6px; bottom: 4px; } .depth-corners i:nth-child(4) { left: 6px; bottom: 4px; }
