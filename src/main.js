@@ -208,7 +208,9 @@ function setupDepth() {
       const r = Math.round(e * Math.hypot(arts[i].clientWidth, arts[i].clientHeight) * 0.56);
       if (layers[i] && layers[i]._r !== r) {
         layers[i]._r = r;
-        const m = `radial-gradient(circle ${r}px at 50% 50%, transparent 78%, #000 100%)`;
+        // No mask at all while closed: iPhone Safari draws a 0px radial gradient as fully
+        // transparent, which hid the cover and showed the screenshot early.
+        const m = r < 2 ? 'none' : `radial-gradient(circle ${r}px at 50% 50%, transparent 78%, #000 100%)`;
         layers[i].style.webkitMaskImage = m;
         layers[i].style.maskImage = m;
       }
@@ -575,7 +577,7 @@ function setupAscii() {
     ctx.font = `700 ${CH - 1}px "IBM Plex Mono", monospace`;
     ctx.textBaseline = 'top';
     const wide = innerWidth > 900;
-    const ph = Math.min(H * (wide ? 0.98 : 0.5), (wide ? W * 0.88 : W * 1.2) / ASPECT); // portrait height
+    const ph = Math.min(H * (wide ? 0.98 : 0.44), (wide ? W * 0.88 : W * 1.2) / ASPECT); // portrait height
     rows = Math.round(ph / CH); cols = Math.round(ph * ASPECT / CW);
     // Keep the face clear of the headline: on narrower screens it slides right and the shoulder crops off.
     const titleRight = Math.max(0, ...[...document.querySelectorAll('.hero__title .ascii-text-source')].map(e => e.getBoundingClientRect().right));
@@ -592,7 +594,7 @@ function setupAscii() {
     sv = Float32Array.from({ length: rows }, (_, r) => (V0 + (r + 0.5) / rows * (V1 - V0)) * FH - 0.5);
     if (pix) buildGrid();
     buildAtlas();
-    y0 = wide ? Math.round(H - rows * CH) : 64;   // desktop: shoulders sit on the fold; mobile: above the headline
+    y0 = wide ? Math.round(H - rows * CH) : 56;   // desktop: shoulders sit on the fold; mobile: above the headline
   };
   resize();
   addEventListener('resize', resize);
